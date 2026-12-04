@@ -1,0 +1,6 @@
+@dv_check_HostAddress = http://localhost:5285
+
+GET {{dv_check_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "dgSpecHash": "lVQSl5ocEZs=",
+  "success": true,
+  "projectFilePath": "/Users/sunve/Desktop/projects/dv-check/dv-check/dv-check.csproj",
+  "expectedPackageFiles": [
+    "/Users/sunve/.nuget/packages/microsoft.aspnetcore.openapi/10.0.15/microsoft.aspnetcore.openapi.10.0.15.nupkg.sha512",
+    "/Users/sunve/.nuget/packages/microsoft.openapi/2.13.0/microsoft.openapi.2.13.0.nupkg.sha512"
+  ],
+  "logs": []
+}
