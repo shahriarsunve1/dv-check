@@ -52,12 +52,25 @@ dotnet test dv-check.Tests/dv-check.Tests.csproj
 
 ## Deployment notes
 
-Configure `Finance__Username`, `Finance__Password`, `Finance__Currency`, and
-`Finance__DatabasePath` as server-side environment variables in the deployment
-platform, and set `ASPNETCORE_ENVIRONMENT=Production`. Do not commit
-credentials or put them in the image. Keep the app
-bound to `127.0.0.1:8080` behind the HTTPS reverse proxy; do not expose the
-finance app directly over plaintext HTTP. The proxy must forward
+Configure `FINANCE_USERNAME` and `FINANCE_PASSWORD` as application variables;
+mark the password as a secret. The compose file maps these to the app's
+`Finance__Username` and `Finance__Password` settings. It defaults to Production
+and BDT, and stores the database at `/data/finance.db`. Do not commit credentials
+or put them in the image. Keep the app bound to `127.0.0.1:8080` behind the
+HTTPS reverse proxy; do not expose the finance app directly over plaintext HTTP.
+The proxy must forward
 `X-Forwarded-Proto` so the app can issue secure cookies; the app trusts loopback
 and Docker's default `172.16.0.0/12` bridge range. The deployment platform must
 preserve the `/data` volume across container replacements.
+
+For the Devopness Docker deployment, set the application root to `/dv-check`,
+the Install Dependencies command to:
+
+```sh
+docker run --rm --entrypoint dotnet -v "$PWD:/src" -w /src mcr.microsoft.com/dotnet/sdk:10.0 \
+  publish ./dv-check.csproj --configuration Release --output ./publish /p:UseAppHost=false
+```
+
+Keep the Build Command as `docker compose -p dv-check up -d --build`. Publishing
+in the dependency step keeps compilation separate from packaging the runtime
+image, which helps keep each Devopness action step within its execution limit.

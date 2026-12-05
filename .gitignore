@@ -1,6 +1,7 @@
 # .NET build outputs
 **/bin/
 **/obj/
+**/publish/
 
 # Local finance data and secrets
 **/data/*.db*
