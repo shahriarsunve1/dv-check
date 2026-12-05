@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f6f2">
+  <title>DV Check — Personal Finance</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="DV Check home">
+        <span class="brand-mark">DV</span>
+        <span><strong>DV Check</strong><small>PERSONAL FINANCE</small></span>
+      </a>
+      <div class="topbar-actions">
+        <label class="month-picker" for="month-picker">
+          <span>Month</span>
+          <input id="month-picker" type="month" aria-label="Choose a month">
+        </label>
+        <span id="account-name" class="account-name"></span>
+        <button id="logout-button" class="button button-quiet" type="button" hidden>Sign out</button>
+      </div>
+    </header>
+
+    <section id="login-view" class="login-layout" aria-labelledby="login-title" hidden>
+      <div class="login-copy">
+        <p class="eyebrow">YOUR MONEY, CLEARLY</p>
+        <h1>Make every month<br>make more sense.</h1>
+        <p class="muted">A private place to keep track of what comes in, what goes out, and what you want to save.</p>
+        <div class="privacy-note"><span aria-hidden="true">●</span> Private account · Manual tracking · No bank connections</div>
+      </div>
+      <form id="login-form" class="panel login-panel">
+        <p class="eyebrow">WELCOME BACK</p>
+        <h2 id="login-title">Sign in</h2>
+        <label for="username">Username</label>
+        <input id="username" name="username" autocomplete="username" required maxlength="100">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required maxlength="200">
+        <button class="button button-primary full-width" type="submit">Continue</button>
+      </form>
+    </section>
+
+    <section id="dashboard-view" hidden>
+      <div class="page-heading">
+        <div>
+          <p class="eyebrow">MONTHLY OVERVIEW</p>
+          <h1>Your finances, in focus.</h1>
+          <p id="month-caption" class="muted"></p>
+        </div>
+        <div class="heading-mark" aria-hidden="true">↗</div>
+      </div>
+
+      <div class="summary-grid">
+        <article class="summary-card">
+          <span class="card-label">Income</span>
+          <strong id="income-total" class="card-value">—</strong>
+          <span class="card-foot">Money received</span>
+        </article>
+        <article class="summary-card">
+          <span class="card-label">Expenses</span>
+          <strong id="expense-total" class="card-value">—</strong>
+          <span class="card-foot">Money spent</span>
+        </article>
+        <article class="summary-card summary-card-accent">
+          <span class="card-label">Net balance</span>
+          <strong id="net-total" class="card-value">—</strong>
+          <span class="card-foot">Income minus expenses</span>
+        </article>
+        <article class="summary-card">
+          <span class="card-label">Budget remaining</span>
+          <strong id="budget-remaining" class="card-value">—</strong>
+          <progress id="budget-progress" max="100" value="0" aria-label="Monthly budget used"></progress>
+          <span id="budget-caption" class="card-foot">Set a monthly budget below</span>
+        </article>
+      </div>
+
+      <div class="content-grid">
+        <section class="panel transactions-panel" aria-labelledby="transactions-title">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">ACTIVITY</p>
+              <h2 id="transactions-title">Transactions</h2>
+            </div>
+            <span id="transaction-count" class="count-pill">0</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Date</th><th>Details</th><th>Amount</th><th><span class="sr-only">Actions</span></th></tr>
+              </thead>
+              <tbody id="transaction-list"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <aside class="side-column">
+          <form id="transaction-form" class="panel form-panel">
+            <p class="eyebrow" id="transaction-form-eyebrow">ADD A RECORD</p>
+            <h2 id="transaction-form-title">New transaction</h2>
+            <label for="transaction-type">Type</label>
+            <select id="transaction-type" name="type" required>
+              <option value="Expense">Expense</option>
+              <option value="Income">Income</option>
+            </select>
+            <label for="transaction-amount">Amount</label>
+            <input id="transaction-amount" name="amount" type="number" min="0.01" step="0.01" placeholder="0.00" required>
+            <label for="transaction-category">Category</label>
+            <select id="transaction-category" name="category" required></select>
+            <label for="transaction-date">Date</label>
+            <input id="transaction-date" name="date" type="date" required>
+            <label for="transaction-note">Note <span class="optional">(optional)</span></label>
+            <input id="transaction-note" name="note" maxlength="200" placeholder="What was it for?">
+            <div class="form-actions">
+              <button id="transaction-submit" class="button button-primary" type="submit">Add transaction</button>
+              <button id="transaction-cancel" class="button button-quiet" type="button" hidden>Cancel</button>
+            </div>
+          </form>
+
+          <form id="budget-form" class="panel budget-panel">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">PLAN AHEAD</p>
+                <h2>Monthly budget</h2>
+              </div>
+              <span class="budget-icon" aria-hidden="true">◎</span>
+            </div>
+            <p class="muted small">Choose a spending limit for the selected month.</p>
+            <div class="budget-fields">
+              <label class="sr-only" for="budget-amount">Budget amount</label>
+              <input id="budget-amount" name="amount" type="number" min="0.01" step="0.01" placeholder="0.00" required>
+              <button class="button button-dark" type="submit">Save</button>
+            </div>
+          </form>
+
+          <section class="panel category-panel" aria-labelledby="category-title">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">WHERE IT GOES</p>
+                <h2 id="category-title">Spending by category</h2>
+              </div>
+            </div>
+            <div id="category-breakdown" class="category-list"></div>
+          </section>
+        </aside>
+      </div>
+    </section>
+
+    <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+    <footer><span>DV CHECK</span><span>Private by design</span></footer>
+  </main>
+</body>
+</html>

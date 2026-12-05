@@ -1,0 +1,14 @@
+# .NET build outputs
+**/bin/
+**/obj/
+
+# Local finance data and secrets
+**/data/*.db*
+**/data/keys/
+**/.env
+**/.env.*
+!**/.env.example
+
+# IDE
+.vs/
+.vscode/

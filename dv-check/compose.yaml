@@ -2,7 +2,16 @@ services:
   dv-check:
     build: .
     environment:
-      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
+      Finance__Username: ${FINANCE_USERNAME:?Set FINANCE_USERNAME in .env}
+      Finance__Password: ${FINANCE_PASSWORD:?Set FINANCE_PASSWORD in .env}
+      Finance__Currency: ${FINANCE_CURRENCY:-BDT}
+      Finance__DatabasePath: /data/finance.db
     ports:
-      - "0.0.0.0:8080:8080"
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - finance-data:/data
     restart: unless-stopped
+
+volumes:
+  finance-data:
