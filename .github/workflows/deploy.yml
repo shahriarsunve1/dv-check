@@ -46,11 +46,19 @@ jobs:
           docker push "$IMAGE_LC:latest"
 
       - name: Configure SSH
+        # Secrets go through env vars, not inline ${{ }} in the script: this keeps
+        # multi-line values intact. printf adds the trailing newline OpenSSH requires,
+        # and tr strips Windows line endings that can sneak in when pasting.
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
         run: |
           install -m 700 -d ~/.ssh
-          echo "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id_deploy
+          printf '%s\n' "$SSH_KEY" | tr -d '\r' > ~/.ssh/id_deploy
           chmod 600 ~/.ssh/id_deploy
-          echo "${{ secrets.DEPLOY_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+          printf '%s\n' "$KNOWN_HOSTS" | tr -d '\r' > ~/.ssh/known_hosts
+          # Fail early with a clear message if the key is still unreadable.
+          ssh-keygen -y -f ~/.ssh/id_deploy > /dev/null
 
       - name: Deploy to server
         env:
