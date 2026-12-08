@@ -15,6 +15,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Data.Sqlite;
+using Prometheus;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -109,6 +110,11 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         };
     });
 builder.Services.AddAuthorization();
+// Prometheus metrics are served by a separate Kestrel listener on an internal port. It is
+// not published by Docker and not proxied by Caddy, so only containers on the same Docker
+// network (Prometheus) can read it; the public port never exposes /metrics.
+builder.Services.AddMetricServer(options =>
+    options.Port = ushort.Parse(builder.Configuration["Metrics:Port"] ?? "9091"));
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
     options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
@@ -205,6 +211,7 @@ if (app.Environment.IsDevelopment())
 app.UseDefaultFiles();
 app.UseStaticFiles();
 app.UseRouting();
+app.UseHttpMetrics();
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
