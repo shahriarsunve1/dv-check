@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main, devopness/docker-deploy]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore
+        run: dotnet restore dv-check.Tests/dv-check.Tests.csproj
+
+      - name: Build
+        run: dotnet build dv-check.Tests/dv-check.Tests.csproj --configuration Release --no-restore
+
+      - name: Test
+        run: dotnet test dv-check.Tests/dv-check.Tests.csproj --configuration Release --no-build
+
+      - name: Publish
+        run: dotnet publish dv-check/dv-check.csproj --configuration Release --output dv-check/publish /p:UseAppHost=false
+
+      - name: Build Docker image
+        run: docker build -t dv-check:ci dv-check

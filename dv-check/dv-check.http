@@ -1,6 +1,91 @@
-@dv_check_HostAddress = http://localhost:5285
+@baseUrl = http://localhost:5285
+@username = {{$processEnv FINANCE_USERNAME}}
+@password = {{$processEnv FINANCE_PASSWORD}}
+@month = 2026-12
 
-GET {{dv_check_HostAddress}}/weatherforecast/
-Accept: application/json
+### Get an antiforgery token (also stores its cookie)
+# @name csrf
+GET {{baseUrl}}/api/auth/csrf
 
 ###
+@loginCsrfToken = {{csrf.response.body.token}}
+
+### Sign in
+# @name login
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+X-CSRF-TOKEN: {{loginCsrfToken}}
+
+{
+  "username": "{{username}}",
+  "password": "{{password}}"
+}
+
+### Get a token for the signed-in account
+# @name authenticatedCsrf
+GET {{baseUrl}}/api/auth/csrf
+
+###
+@authenticatedCsrfToken = {{authenticatedCsrf.response.body.token}}
+
+### Get the signed-in account
+GET {{baseUrl}}/api/auth/me
+
+### List transaction categories
+GET {{baseUrl}}/api/finance/categories
+
+### List transactions for a month
+GET {{baseUrl}}/api/finance/transactions?month={{month}}
+
+### Create a transaction
+# @name createTransaction
+POST {{baseUrl}}/api/finance/transactions
+Content-Type: application/json
+X-CSRF-TOKEN: {{authenticatedCsrfToken}}
+
+{
+  "type": "Expense",
+  "amount": 125.50,
+  "category": "Food",
+  "note": "Groceries",
+  "occurredAt": "2026-12-05T00:00:00Z"
+}
+
+###
+@transactionId = {{createTransaction.response.body.id}}
+
+### Get a transaction
+GET {{baseUrl}}/api/finance/transactions/{{transactionId}}
+
+### Update a transaction
+PUT {{baseUrl}}/api/finance/transactions/{{transactionId}}
+Content-Type: application/json
+X-CSRF-TOKEN: {{authenticatedCsrfToken}}
+
+{
+  "type": "Expense",
+  "amount": 130.00,
+  "category": "Food",
+  "note": "Updated grocery total",
+  "occurredAt": "2026-12-05T00:00:00Z"
+}
+
+### Get monthly totals
+GET {{baseUrl}}/api/finance/summary?month={{month}}
+
+### Set a monthly budget
+PUT {{baseUrl}}/api/finance/budgets/{{month}}
+Content-Type: application/json
+X-CSRF-TOKEN: {{authenticatedCsrfToken}}
+
+{
+  "amount": 20000.00
+}
+
+### Delete a transaction
+DELETE {{baseUrl}}/api/finance/transactions/{{transactionId}}
+X-CSRF-TOKEN: {{authenticatedCsrfToken}}
+
+### Sign out
+POST {{baseUrl}}/api/auth/logout
+X-CSRF-TOKEN: {{authenticatedCsrfToken}}
