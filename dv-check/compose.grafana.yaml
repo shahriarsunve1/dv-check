@@ -1,0 +1,27 @@
+# Grafana for your LAPTOP (not the server: the 1 GB VM has no room for it).
+# It reads the server's Prometheus through an SSH tunnel:
+#
+#   1. ssh -i <key> -L 9090:localhost:9090 -N ubuntu@<server>      (leave running)
+#   2. GRAFANA_PASSWORD=<choose one> docker compose -f compose.grafana.yaml up -d
+#   3. open http://localhost:3000  (user: admin)  ->  dashboard "dv-check overview"
+#
+# host.docker.internal is how a container reaches the tunnel on the laptop (Docker Desktop).
+services:
+  grafana:
+    image: grafana/grafana:11.4.0
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?Set GRAFANA_PASSWORD}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      PROMETHEUS_URL: ${PROMETHEUS_URL:-http://host.docker.internal:9090}
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    restart: unless-stopped
+
+volumes:
+  grafana-data:
