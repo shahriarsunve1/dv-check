@@ -63,14 +63,38 @@ The proxy must forward
 and Docker's default `172.16.0.0/12` bridge range. The deployment platform must
 preserve the `/data` volume across container replacements.
 
-For the Devopness Docker deployment, set the application root to `/dv-check`,
-the Install Dependencies command to:
+## Production deployment
 
-```sh
-docker run --rm --entrypoint dotnet -v "$PWD:/src" -w /src mcr.microsoft.com/dotnet/sdk:10.0 \
-  publish ./dv-check.csproj --configuration Release --output ./publish /p:UseAppHost=false
+Pushing to `main` runs `.github/workflows/deploy.yml`:
+
+1. Run the tests and publish the app.
+2. Build the Docker image **on GitHub's runner** (not on the server) and push it
+   to GHCR, tagged with the commit SHA and `latest`.
+3. Over SSH, copy `dv-check/compose.prod.yaml` and `dv-check/Caddyfile` to the
+   server, log in to GHCR, `docker compose pull` and `up -d`.
+4. Wait for the container healthcheck to pass; the deploy fails (and prints the
+   app logs) if it does not.
+
+`.github/workflows/ci.yml` builds and tests every push and pull request.
+
+```
+Browser --HTTPS--> Caddy (80/443, auto Let's Encrypt) --> dv-check:8080 --> SQLite (/data volume)
 ```
 
-Keep the Build Command as `docker compose -p dv-check up -d --build`. Publishing
-in the dependency step keeps compilation separate from packaging the runtime
-image, which helps keep each Devopness action step within its execution limit.
+Server requirements: Docker, a `~/dv-check/.env` with `FINANCE_USERNAME`,
+`FINANCE_PASSWORD` (16+ characters, no `$`), `DOMAIN` and `GHCR_OWNER`, and
+ports 80/443 open in both the cloud firewall and the host firewall. Repository
+secrets: `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`.
+
+Builds happen in CI because the free-tier VM has about 1 GB of RAM; see
+[the postmortem](docs/postmortems/2026-12-05-build-oom-server-hang.md).
+
+## Monitoring
+
+- `GET /health` returns `200 {"status":"healthy"}` when the app can reach its
+  database, otherwise `503`. It is served over plain HTTP so the container
+  healthcheck can call it, and exposes nothing else.
+- Docker marks the container `unhealthy` if `/health` fails three times in a row.
+- An external uptime monitor checks `https://<domain>/health` every 5 minutes
+  and sends an email when it fails. <!-- TODO: add the public status page link -->
+- Targets and error budget: [docs/slo.md](docs/slo.md).
