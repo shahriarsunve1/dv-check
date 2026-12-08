@@ -1,0 +1,42 @@
+# Production compose file. Used on the server by the deploy workflow.
+# The image is built in CI and pulled here; nothing is built on the server.
+# Secrets come from ~/dv-check/.env on the server (never committed).
+services:
+  dv-check:
+    image: ghcr.io/${GHCR_OWNER:?set GHCR_OWNER}/dv-check:${IMAGE_TAG:-latest}
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
+      Finance__Username: ${FINANCE_USERNAME:?Set FINANCE_USERNAME in .env}
+      Finance__Password: ${FINANCE_PASSWORD:?Set FINANCE_PASSWORD in .env}
+      Finance__Currency: ${FINANCE_CURRENCY:-BDT}
+      Finance__DatabasePath: /data/finance.db
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - finance-data:/data
+    mem_limit: 400m
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - dv-check
+    mem_limit: 100m
+    restart: unless-stopped
+
+volumes:
+  caddy-data:
+  caddy-config:
+  finance-data:
+    # Reuse the volume created by the old Devopness deploy so data is kept.
+    name: ${DATA_VOLUME:-dv-check_finance-data}
+    external: true

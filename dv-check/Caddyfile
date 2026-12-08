@@ -1,0 +1,21 @@
+# Caddy terminates TLS (automatic Let's Encrypt certificate) and proxies to the app.
+# DOMAIN comes from ~/dv-check/.env on the server, e.g. DOMAIN=dv-check.duckdns.org
+#
+# Replaces the nginx config that Devopness generated. Equivalents:
+#   proxy_pass            -> reverse_proxy
+#   X-Forwarded-* headers -> set automatically by Caddy
+#   gzip                  -> encode
+#   more_clear_headers    -> header -Server
+#   deny dotfiles         -> @hidden matcher
+{$DOMAIN} {
+	encode zstd gzip
+
+	header -Server
+
+	# Block hidden files (.env, .git, ...). ACME challenges are handled by
+	# Caddy itself before this runs, so .well-known needs no special case.
+	@hidden path_regexp hidden ^/\.
+	respond @hidden 404
+
+	reverse_proxy dv-check:8080
+}
