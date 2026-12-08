@@ -97,4 +97,14 @@ Builds happen in CI because the free-tier VM has about 1 GB of RAM; see
 - Docker marks the container `unhealthy` if `/health` fails three times in a row.
 - An external uptime monitor checks `https://<domain>/health` every 5 minutes
   and sends an email when it fails. <!-- TODO: add the public status page link -->
+- App metrics (requests, latency, runtime) are served on an internal-only port (9091) and
+  scraped by Prometheus, along with host metrics from node-exporter. Neither port is
+  public: Prometheus listens on the server's `127.0.0.1:9090`.
+- Dashboards run in Grafana **on a laptop**, because the 1 GB VM has no room for it:
+
+  ```sh
+  ssh -i <key> -L 9090:localhost:9090 -N ubuntu@<server>     # leave running
+  cd dv-check && GRAFANA_PASSWORD=<choose> docker compose -f compose.grafana.yaml up -d
+  # open http://localhost:3000 (user: admin) -> "dv-check overview"
+  ```
 - Targets and error budget: [docs/slo.md](docs/slo.md).

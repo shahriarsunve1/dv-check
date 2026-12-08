@@ -36,3 +36,14 @@ jobs:
 
       - name: Build Docker image
         run: docker build -t dv-check:ci dv-check
+
+      - name: Validate compose files
+        working-directory: dv-check
+        env:
+          GHCR_OWNER: example
+          FINANCE_USERNAME: ci
+          FINANCE_PASSWORD: ci-placeholder-password
+          DOMAIN: example.com
+        run: |
+          COMPOSE_FILE=compose.prod.yaml:compose.monitoring.yaml docker compose config -q
+          GRAFANA_PASSWORD=ci docker compose -f compose.grafana.yaml config -q

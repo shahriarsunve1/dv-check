@@ -3,5 +3,6 @@ datasources:
   - name: Prometheus
     type: prometheus
     access: proxy
-    url: http://prometheus:9090
+    # Set by compose.grafana.yaml (the SSH tunnel to the server's Prometheus).
+    url: ${PROMETHEUS_URL}
     isDefault: true
