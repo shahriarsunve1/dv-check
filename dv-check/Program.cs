@@ -151,6 +151,30 @@ app.Use(async (context, next) =>
     await next();
 });
 
+// Liveness/readiness probe. Registered before the HTTPS requirement so Docker can
+// call it over plain HTTP from inside the container. Exposes only healthy/unhealthy.
+app.Map("/health", branch => branch.Run(async context =>
+{
+    context.Response.Headers.CacheControl = "no-store";
+    var database = context.RequestServices.GetRequiredService<FinanceDbContext>();
+    bool healthy;
+    try
+    {
+        healthy = await database.Database.CanConnectAsync(context.RequestAborted);
+    }
+    catch (Exception) when (!context.RequestAborted.IsCancellationRequested)
+    {
+        healthy = false;
+    }
+
+    context.Response.StatusCode = healthy
+        ? StatusCodes.Status200OK
+        : StatusCodes.Status503ServiceUnavailable;
+    await context.Response.WriteAsJsonAsync(
+        new { status = healthy ? "healthy" : "unhealthy" },
+        context.RequestAborted);
+}));
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseHsts();
