@@ -107,4 +107,10 @@ Builds happen in CI because the free-tier VM has about 1 GB of RAM; see
   cd dv-check && GRAFANA_PASSWORD=<choose> docker compose -f compose.grafana.yaml up -d
   # open http://localhost:3000 (user: admin) -> "dv-check overview"
   ```
+- **Alerting:** Prometheus evaluates the rules in `dv-check/monitoring/alert.rules.yml`
+  (target down, 5xx rate, latency, low memory, swap, disk) and Alertmanager sends them
+  to Telegram. The rules have unit tests (`promtool test rules`) that run in CI. Set
+  `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` in the server's `.env` (never in git).
+  Because Prometheus runs on the same VM it monitors, an outage of the whole VM cannot
+  alert from inside, which is why the external uptime monitor exists too.
 - Targets and error budget: [docs/slo.md](docs/slo.md).

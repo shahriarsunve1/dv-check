@@ -72,7 +72,7 @@ jobs:
           scp -i $HOME/.ssh/id_deploy -o StrictHostKeyChecking=yes dv-check/Caddyfile "$USER_NAME@$HOST:dv-check/Caddyfile"
           $SSH 'mkdir -p ~/dv-check/monitoring'
           scp -i $HOME/.ssh/id_deploy -o StrictHostKeyChecking=yes dv-check/compose.monitoring.yaml "$USER_NAME@$HOST:dv-check/compose.monitoring.yaml"
-          scp -i $HOME/.ssh/id_deploy -o StrictHostKeyChecking=yes dv-check/monitoring/prometheus.yml "$USER_NAME@$HOST:dv-check/monitoring/prometheus.yml"
+          scp -i $HOME/.ssh/id_deploy -o StrictHostKeyChecking=yes dv-check/monitoring/prometheus.yml dv-check/monitoring/alert.rules.yml dv-check/monitoring/alertmanager.yml.tmpl "$USER_NAME@$HOST:dv-check/monitoring/"
           echo "${{ secrets.GITHUB_TOKEN }}" | $SSH "docker login ghcr.io -u ${{ github.actor }} --password-stdin"
           # COMPOSE_FILE makes every docker compose call use the app + monitoring files together.
           ENVS="GHCR_OWNER=$OWNER_LC IMAGE_TAG=${{ github.sha }} COMPOSE_FILE=compose.yaml:compose.monitoring.yaml"
