@@ -3,7 +3,7 @@
 - **Date:** 2026-12-05 (detected), 2026-12-08 (resolved)
 - **Environment:** development, Oracle Cloud Always Free VM (Ubuntu 22.04, ~1 GB RAM, no swap)
 - **Severity:** SEV-3 (dev environment, no user impact)
-- **Status:** Resolved. Follow-ups open.
+- **Status:** Resolved. Most follow-ups done; see the action items.
 
 ## Summary
 A deploy that built the .NET app inside Docker on the 1 GB VM ran for ~17 minutes
@@ -51,10 +51,10 @@ last 24 hours), and I did not capture kernel logs before rebooting.
 | Action | Type | Status |
 |---|---|---|
 | Add 2 GB swap file, `vm.swappiness=10` | Mitigate | Done |
-| Build the image in CI instead of on the VM | Prevent | Open |
-| Add uptime and memory alerting | Detect | Open |
+| Build the image in CI instead of on the VM | Prevent | Done (2026-12-08) |
+| Add uptime and memory alerting | Detect | Done (Prometheus `LowMemory`/`TargetDown` alerts to Telegram; external uptime monitor) |
 | Ship system and container logs off-host | Detect | Open |
-| Set container memory limits in compose | Prevent | Open |
+| Set container memory limits in compose | Prevent | Done |
 | Capture `dmesg`/`journalctl -k` before rebooting next time | Process | Open |
 | Codify VM setup (swap, Docker) in Ansible/Terraform | Prevent | Open |
 
