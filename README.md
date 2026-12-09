@@ -114,3 +114,4 @@ Builds happen in CI because the free-tier VM has about 1 GB of RAM; see
   Because Prometheus runs on the same VM it monitors, an outage of the whole VM cannot
   alert from inside, which is why the external uptime monitor exists too.
 - Targets and error budget: [docs/slo.md](docs/slo.md).
+- **Backups:** daily encrypted backups of the database and keys, a weekly restore test, and alerts when either goes stale. See [docs/backups.md](docs/backups.md).

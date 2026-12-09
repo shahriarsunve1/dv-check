@@ -51,4 +51,4 @@ actually meet, then tighten it as the system improves.
 ## Open items
 - [ ] Record the first real availability number after 30 days.
 - [ ] Add a latency SLI once Prometheus metrics exist (Phase 3).
-- [ ] Add a data-durability objective after backups and restore tests exist (Phase 4).
+- [ ] Add a data-durability objective now that backups and restore tests exist (see docs/backups.md for the current RPO of 24 hours).
