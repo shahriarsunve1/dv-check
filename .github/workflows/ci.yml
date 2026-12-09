@@ -44,6 +44,14 @@ jobs:
           FINANCE_USERNAME: ci
           FINANCE_PASSWORD: ci-placeholder-password
           DOMAIN: example.com
+          TELEGRAM_BOT_TOKEN: ci-placeholder
+          TELEGRAM_CHAT_ID: "1"
         run: |
           COMPOSE_FILE=compose.prod.yaml:compose.monitoring.yaml docker compose config -q
           GRAFANA_PASSWORD=ci docker compose -f compose.grafana.yaml config -q
+
+      - name: Test alert rules
+        working-directory: dv-check/monitoring
+        run: |
+          docker run --rm -v "$PWD:/m:ro" -w /m --entrypoint promtool prom/prometheus:v3.1.0 check rules alert.rules.yml
+          docker run --rm -v "$PWD:/m:ro" -w /m --entrypoint promtool prom/prometheus:v3.1.0 test rules alert.rules.test.yml

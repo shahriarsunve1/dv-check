@@ -1,0 +1,66 @@
+# Prometheus alert rules. An alert is "pending" while its condition is true but the `for:`
+# time has not passed yet, then "firing". The wait avoids paging for short blips.
+groups:
+  - name: dv-check
+    rules:
+      - alert: TargetDown
+        expr: up == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.job }} is down (cannot be scraped for 2 minutes)"
+
+      - alert: HighErrorRate
+        # Share of requests answered with 5xx. Requires some traffic to avoid noise.
+        expr: |
+          (
+            sum(rate(http_requests_received_total{job="dv-check",code=~"5.."}[5m]))
+            /
+            sum(rate(http_requests_received_total{job="dv-check"}[5m]))
+          ) > 0.05
+          and sum(rate(http_requests_received_total{job="dv-check"}[5m])) > 0.01
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "More than 5% of requests are failing with 5xx"
+
+      - alert: HighLatency
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le) (rate(http_request_duration_seconds_bucket{job="dv-check"}[5m]))) > 1
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "p95 request latency has been above 1s for 10 minutes"
+
+  - name: host
+    rules:
+      - alert: LowMemory
+        # The 1 GB VM ran out of memory once (see docs/postmortems).
+        expr: node_memory_MemAvailable_bytes < 100 * 1024 * 1024
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Host has under 100 MB of memory available for 5 minutes"
+
+      - alert: HighSwapUsage
+        expr: (node_memory_SwapTotal_bytes - node_memory_SwapFree_bytes) > 1.5 * 1024 * 1024 * 1024
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "More than 1.5 GB of swap in use: the host is memory-starved"
+
+      - alert: DiskAlmostFull
+        expr: |
+          node_filesystem_avail_bytes{mountpoint="/",fstype!~"tmpfs|overlay|squashfs"}
+            / node_filesystem_size_bytes{mountpoint="/",fstype!~"tmpfs|overlay|squashfs"} < 0.15
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Root disk has less than 15% free space"

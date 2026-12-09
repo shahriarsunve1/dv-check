@@ -1,0 +1,79 @@
+# Unit tests for the alert rules. Run with:
+#   promtool test rules monitoring/alert.rules.test.yml
+# (CI runs this on every push.)
+rule_files:
+  - alert.rules.yml
+
+evaluation_interval: 1m
+
+tests:
+  - interval: 1m
+    name: app down for 3 minutes fires TargetDown
+    input_series:
+      - series: 'up{job="dv-check"}'
+        values: "1 1 0 0 0 0 0"
+    alert_rule_test:
+      - eval_time: 2m   # only just went down, still within the `for: 2m` wait
+        alertname: TargetDown
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: TargetDown
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              job: dv-check
+            exp_annotations:
+              summary: "dv-check is down (cannot be scraped for 2 minutes)"
+
+  - interval: 1m
+    name: a one minute blip does not fire
+    input_series:
+      - series: 'up{job="dv-check"}'
+        values: "1 1 0 1 1 1 1"
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: TargetDown
+        exp_alerts: []
+
+  - interval: 1m
+    name: low memory fires after 5 minutes
+    input_series:
+      - series: "node_memory_MemAvailable_bytes"
+        values: "50000000x10"   # about 48 MB available, for 11 samples
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: LowMemory
+        exp_alerts: []
+      - eval_time: 8m
+        alertname: LowMemory
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+            exp_annotations:
+              summary: "Host has under 100 MB of memory available for 5 minutes"
+
+  - interval: 1m
+    name: healthy memory does not fire
+    input_series:
+      - series: "node_memory_MemAvailable_bytes"
+        values: "400000000x10"
+    alert_rule_test:
+      - eval_time: 8m
+        alertname: LowMemory
+        exp_alerts: []
+
+  - interval: 1m
+    name: high 5xx ratio fires
+    input_series:
+      - series: 'http_requests_received_total{job="dv-check",code="200"}'
+        values: "0+10x20"   # 10 requests per minute
+      - series: 'http_requests_received_total{job="dv-check",code="500"}'
+        values: "0+10x20"   # 10 errors per minute, so 50% errors
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: HighErrorRate
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+            exp_annotations:
+              summary: "More than 5% of requests are failing with 5xx"
