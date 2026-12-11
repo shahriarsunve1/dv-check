@@ -77,3 +77,44 @@ tests:
               severity: warning
             exp_annotations:
               summary: "More than 5% of requests are failing with 5xx"
+
+  - interval: 1m
+    name: a missed daily backup fires BackupStale
+    input_series:
+      - series: "dv_backup_last_success_timestamp_seconds"
+        values: "0x2000"          # last success at t=0 and nothing newer
+    alert_rule_test:
+      - eval_time: 24h            # 24 h old: still within the 26 h allowance
+        alertname: BackupStale
+        exp_alerts: []
+      - eval_time: 27h            # past 26 h plus the 10 minute `for` wait
+        alertname: BackupStale
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+            exp_annotations:
+              summary: "No successful backup for over 26 hours"
+
+  - interval: 1m
+    name: a fresh backup does not fire
+    input_series:
+      - series: "dv_backup_last_success_timestamp_seconds"
+        values: "0+60x2000"       # the timestamp keeps up with the clock: always current
+    alert_rule_test:
+      - eval_time: 30h
+        alertname: BackupStale
+        exp_alerts: []
+
+  - interval: 1m
+    name: a failed backup run fires
+    input_series:
+      - series: "dv_backup_last_run_success"
+        values: "1 1 0x30"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: BackupLastRunFailed
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+            exp_annotations:
+              summary: "The most recent backup run failed"

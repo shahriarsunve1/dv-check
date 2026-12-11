@@ -64,3 +64,40 @@ groups:
           severity: warning
         annotations:
           summary: "Root disk has less than 15% free space"
+
+  - name: backups
+    rules:
+      - alert: BackupStale
+        # Backups run daily, so 26 h without a success means one was missed.
+        expr: time() - dv_backup_last_success_timestamp_seconds > 26 * 3600
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: "No successful backup for over 26 hours"
+
+      - alert: BackupNeverRan
+        # No backup metric at all: the schedule or the passphrase was never set up.
+        expr: absent(dv_backup_last_success_timestamp_seconds)
+        for: 1d
+        labels:
+          severity: critical
+        annotations:
+          summary: "No backup has ever been recorded"
+
+      - alert: BackupLastRunFailed
+        expr: dv_backup_last_run_success == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "The most recent backup run failed"
+
+      - alert: RestoreTestStale
+        # The restore test runs weekly; 8 days without a pass means it is failing or missing.
+        expr: time() - dv_restore_test_last_success_timestamp_seconds > 8 * 86400
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "No passing restore test for over 8 days: backups are unproven"

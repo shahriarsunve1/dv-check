@@ -43,9 +43,12 @@ services:
     image: prom/node-exporter:v1.8.2
     command:
       - --path.rootfs=/host
+      - --collector.textfile.directory=/textfile
     pid: host
     volumes:
       - /:/host:ro,rslave
+      # Backup scripts write *.prom files here; node-exporter turns them into metrics.
+      - ./metrics:/textfile:ro
     mem_limit: 50m
     restart: unless-stopped
 
