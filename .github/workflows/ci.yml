@@ -61,4 +61,4 @@ jobs:
           for f in scripts/*.sh; do bash -n "$f"; done
           python3 -m py_compile scripts/backup/*.py
           sudo apt-get install -y -qq shellcheck > /dev/null
-          shellcheck scripts/*.sh
+          shellcheck -x -P SCRIPTDIR scripts/*.sh
