@@ -118,3 +118,20 @@ tests:
               severity: critical
             exp_annotations:
               summary: "The most recent backup run failed"
+
+  - interval: 1m
+    name: a missed off-site upload fires OffsiteBackupStale
+    input_series:
+      - series: "dv_backup_offsite_last_success_timestamp_seconds"
+        values: "0x2000"
+    alert_rule_test:
+      - eval_time: 24h
+        alertname: OffsiteBackupStale
+        exp_alerts: []
+      - eval_time: 27h
+        alertname: OffsiteBackupStale
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+            exp_annotations:
+              summary: "No successful off-site backup upload for over 26 hours"

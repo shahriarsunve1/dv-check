@@ -101,3 +101,12 @@ groups:
           severity: warning
         annotations:
           summary: "No passing restore test for over 8 days: backups are unproven"
+
+      - alert: OffsiteBackupStale
+        # Only meaningful once the off-site upload is configured (the metric exists).
+        expr: time() - dv_backup_offsite_last_success_timestamp_seconds > 26 * 3600
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: "No successful off-site backup upload for over 26 hours"

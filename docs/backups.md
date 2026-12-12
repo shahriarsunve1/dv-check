@@ -53,15 +53,32 @@ so the restore itself can be undone.
 To restore on a **new server**, install Docker, create the volume (`docker volume create dv-check_finance-data`),
 copy a backup file and the passphrase to it, and follow the same steps.
 
+## Off-site copy (Backblaze B2)
+1. Create a private bucket and an application key limited to it (read and write).
+2. On the server, write `~/dv-check/secrets/b2.env` (mode 600) with these lines:
+   ```
+   RCLONE_CONFIG_B2_TYPE=b2
+   RCLONE_CONFIG_B2_ACCOUNT=<application key ID>
+   RCLONE_CONFIG_B2_KEY=<application key>
+   B2_BUCKET=<bucket name>
+   ```
+3. That is all: `backup.sh` uploads automatically whenever this file exists, and the
+   `OffsiteBackupStale` alert fires if uploads stop for over 26 hours.
+
+To recover on a new server from off-site only: install Docker, put the passphrase and `b2.env` on the
+machine, download the newest `.enc` file from the bucket (`rclone copy b2:<bucket> ~/backups`), then use
+`restore.sh` as described above.
+
 ## Recovery objectives
 - **RPO** (data you can lose): up to 24 hours (daily backups).
 - **RTO** (time to recover): about 15 minutes with a healthy server and a copy of the backup.
   Not yet measured on a fresh server.
 
 ## Known limitations
-- **Backups live on the same VM.** They protect against corruption, deletion and bad deploys, but
-  **not against losing the VM or the cloud account**. `backup.sh` supports an off-site copy through
-  `OFFSITE_HOOK=/path/to/script` (called with the backup file path); a destination is not configured yet.
+- **Off-site copies are only as good as their setup.** Each backup is uploaded to a private Backblaze B2
+  bucket (a different provider from the VM) by `scripts/offsite-b2.sh`, using credentials in
+  `~/dv-check/secrets/b2.env`. Only encrypted files leave the server. Old off-site copies are **not**
+  pruned yet; add a bucket lifecycle rule in Backblaze if the bucket grows.
 - Encryption uses `openssl enc` (AES-256-CBC with PBKDF2), which does not authenticate the data.
   Integrity is covered by the checksum file, the manifest hashes and the restore test. Moving to
   `age` or `gpg` (authenticated encryption) is a possible upgrade.

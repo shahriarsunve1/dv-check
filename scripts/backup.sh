@@ -20,6 +20,10 @@ METRICS_DIR="${METRICS_DIR:-$HOME/dv-check/metrics}"
 KEEP="${KEEP:-14}"
 PY_IMAGE="${PY_IMAGE:-python:3.13-alpine}"
 OFFSITE_HOOK="${OFFSITE_HOOK:-}"   # optional executable called with the backup file path
+# Use the Backblaze B2 hook automatically once its credentials file exists.
+if [ -z "$OFFSITE_HOOK" ] && [ -r "$HOME/dv-check/secrets/b2.env" ]; then
+  OFFSITE_HOOK="$here/offsite-b2.sh"
+fi
 
 mkdir -p "$BACKUP_DIR" "$METRICS_DIR"
 start="$(date +%s)"
