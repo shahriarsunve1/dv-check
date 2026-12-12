@@ -3,6 +3,20 @@
 A short daily record of what I built, what broke, and what I learned.
 Newest first.
 
+## 2026-12-12: chaos experiments, round 1
+**Did** ([details](chaos/2026-12-12-experiments.md))
+- Killed the app, crashed it for real, and filled the disk, each with a written hypothesis, a bounded blast radius and a rollback.
+
+**Found**
+- `docker kill` is treated as a manual stop, so Docker did **not** restart the app. My hypothesis was wrong; that exposed a gap in my mental model.
+- A real crash self-heals: restarted in 0.1 s, public `/health` back in about 9.5 s, no alert (correct).
+- The disk alert fired after 632 s, as designed, and resolved about 16 s after cleanup. First proof that query against the real server.
+
+**Learned**
+- Write the hypothesis *before* the experiment; wrong ones teach the most.
+- Make risky experiments clean up after themselves, so a dropped connection cannot leave damage behind.
+- A `for:` delay stops short blips from paging, but it also means alerts always lag by at least that long.
+
 ## 2026-12-11 to 2026-12-12: backups, restore testing, off-site copy
 **Built**
 - Daily encrypted backups of the SQLite database and data-protection keys (online backup API, AES-256), a weekly automatic restore test, and a guarded restore script. Details in [backups.md](backups.md).
