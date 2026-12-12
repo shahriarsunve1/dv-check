@@ -69,6 +69,11 @@ To recover on a new server from off-site only: install Docker, put the passphras
 machine, download the newest `.enc` file from the bucket (`rclone copy b2:<bucket> ~/backups`), then use
 `restore.sh` as described above.
 
+## Verification history
+- 2026-12-11: first backup and restore test on the server passed (5 transactions, 1 budget).
+- 2026-12-12: backup uploaded to Backblaze B2, then downloaded again on the server and the restore
+  test passed on the downloaded copy.
+
 ## Recovery objectives
 - **RPO** (data you can lose): up to 24 hours (daily backups).
 - **RTO** (time to recover): about 15 minutes with a healthy server and a copy of the backup.
