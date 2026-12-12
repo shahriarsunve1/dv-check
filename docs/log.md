@@ -3,6 +3,29 @@
 A short daily record of what I built, what broke, and what I learned.
 Newest first.
 
+## 2026-12-11 to 2026-12-12: backups, restore testing, off-site copy
+**Built**
+- Daily encrypted backups of the SQLite database and data-protection keys (online backup API, AES-256), a weekly automatic restore test, and a guarded restore script. Details in [backups.md](backups.md).
+- Backup and restore-test results published as metrics; five new alerts (stale, never ran, last run failed, restore test stale, off-site stale), all unit-tested.
+- Off-site copy to Backblaze B2 (a different provider from the VM) with rclone in a container; credentials go through an env file, never a command line.
+- **Proved recovery from the off-site copy:** downloaded the file from B2 on the server and the restore test passed with the same 5 transactions and 1 budget as the live app.
+
+**Found by testing, before it mattered**
+- The database runs in WAL mode: the main file was 4 KB while recent writes sat in the `-wal` file. A plain file copy would have silently lost data, so the backup uses SQLite's backup API.
+- My first restore test failed: the backup kept the WAL flag and could not be opened from read-only media. The restore test caught a flaw in the backup itself, which is its job.
+- A disaster drill (wipe the volume, restore, start the app) returned all rows.
+
+**Broke / fixed**
+- Shellcheck passed locally but failed in CI (SC1091): CI runs it from the repo root. Fixed with `-x -P SCRIPTDIR`. Lesson: run checks exactly the way CI does.
+- Off-site setup took four tries: empty `B2_BUCKET` value, then a 37-character key ID (expected about 25), then it worked. Lesson: validate secrets by *shape* (length, prefix) without printing them.
+- Two of my own test mistakes: a `docker run` without `-i` silently ran no script, and hourly fake data points did not satisfy `for:` durations. Check that a test actually exercised something.
+
+**Learned**
+- A backup is only proven by a restore; a restore from the *off-site* copy proves the whole chain.
+- Backups on the same VM do not protect against losing the VM or the account.
+- Alert on staleness (`time() - last_success`), because a backup that silently stops is the classic failure.
+- Make writes atomic (write to a temp file, then rename) so a half-written file never looks complete.
+
 ## 2026-12-09: metrics, dashboards, alerting
 **Built**
 - `/health` endpoint (checks database connectivity) and a Docker healthcheck; the deploy now fails if the new container is not healthy.
@@ -50,6 +73,5 @@ Newest first.
 - Capture evidence (`dmesg`, `journalctl -k`) *before* rebooting a failed host.
 
 ## Next
-- Backups of the SQLite volume on a schedule, and a tested restore.
 - Chaos experiments (kill the container, fill the disk, exhaust memory) and a load test with k6.
 - Secret scanning in CI; replace the manual server setup with Ansible/Terraform.
